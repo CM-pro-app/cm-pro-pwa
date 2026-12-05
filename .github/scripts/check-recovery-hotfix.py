@@ -30,8 +30,9 @@ with sync_playwright() as p:
                           else route.abort())
             page = context.new_page()
             page.goto(base + suffix, wait_until="domcontentloaded")
-            page.wait_for_selector("flt-glass-pane")
-            page.locator("flt-semantics-placeholder").first.click(force=True)
+            page.locator("#cm-pro-startup").wait_for(state="detached", timeout=25000)
+            enable = page.get_by_role("button", name="Enable accessibility")
+            enable.click(force=True, timeout=10000)
             page.get_by_text(expected, exact=False).first.wait_for(state="attached", timeout=25000)
             if suffix and page.url != base:
                 raise RuntimeError("Callback was retained in the browser URL")
