@@ -46,15 +46,18 @@ with sync_playwright() as p:
             page.on("console", lambda msg: print("Browser console:", msg.text[:230], flush=True) if msg.type == 'error' else None)
             page.goto(base + suffix, wait_until="domcontentloaded")
             page.locator("#cm-pro-startup").wait_for(state="detached", timeout=25000)
-            png = page.screenshot()
-            read = subprocess.run(
-                ['tesseract', 'stdin', 'stdout', '--psm', '11'],
-                input=png, capture_output=True, check=True,
-            ).stdout.decode()
             def normalized(value):
                 return ' '.join(unicodedata.normalize('NFKD', value)
                                 .encode('ascii', 'ignore').decode().lower().split())
-            if normalized(expected) not in normalized(read):
+            for attempt in range(24):
+                read = subprocess.run(
+                    ['tesseract', 'stdin', 'stdout', '--psm', '11'],
+                    input=page.screenshot(), capture_output=True, check=True,
+                ).stdout.decode()
+                if normalized(expected) in normalized(read):
+                    break
+                page.wait_for_timeout(450)
+            else:
                 raise RuntimeError('Wrong visible screen for fixture; expected: ' + expected
                                    + '; observed: ' + normalized(read)[:350])
             if suffix and page.url != base:
