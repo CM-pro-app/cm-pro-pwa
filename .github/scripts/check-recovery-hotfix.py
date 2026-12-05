@@ -1,5 +1,7 @@
 """Browser acceptance check using only a local copy and fictitious callbacks."""
 import time
+import subprocess
+import unicodedata
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 from playwright.sync_api import sync_playwright
@@ -44,9 +46,17 @@ with sync_playwright() as p:
             page.on("console", lambda msg: print("Browser console:", msg.text[:230], flush=True) if msg.type == 'error' else None)
             page.goto(base + suffix, wait_until="domcontentloaded")
             page.locator("#cm-pro-startup").wait_for(state="detached", timeout=25000)
-            enable = page.get_by_role("button", name="Enable accessibility")
-            enable.click(force=True, timeout=10000)
-            page.get_by_text(expected, exact=False).first.wait_for(state="attached", timeout=25000)
+            png = page.screenshot()
+            read = subprocess.run(
+                ['tesseract', 'stdin', 'stdout', '--psm', '11'],
+                input=png, capture_output=True, check=True,
+            ).stdout.decode()
+            def normalized(value):
+                return ' '.join(unicodedata.normalize('NFKD', value)
+                                .encode('ascii', 'ignore').decode().lower().split())
+            if normalized(expected) not in normalized(read):
+                raise RuntimeError('Wrong visible screen for fixture; expected: ' + expected
+                                   + '; observed: ' + normalized(read)[:350])
             if suffix and page.url != base:
                 raise RuntimeError("Callback was retained in the browser URL")
             assert page.evaluate("typeof window.cmProTakeStartupAuthUrl") == "undefined"
