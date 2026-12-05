@@ -2,21 +2,20 @@ name: Deploy CM Pro PWA
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: cm-pro-pages
+  group: cm-pro-pages-${{ github.event_name }}
   cancel-in-progress: false
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify audited shell checksums
@@ -33,10 +32,34 @@ jobs:
           assert not any(p.is_symlink() for p in root.rglob('*')), 'Symlinks forbidden'
           print(f'Verified {len(actual)} audited resources')
           PY
+      - name: Apply exact-release recovery repair in build output
+        run: python3 .github/scripts/apply-recovery-hotfix.py site
+      - name: Verify the browser login and recovery route without real accounts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install playwright==1.51.0
+          google-chrome --version
+          command -v tesseract || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng)
+          mkdir -p "$RUNNER_TEMP/cm-recovery"
+          ln -s "$PWD/site" "$RUNNER_TEMP/cm-recovery/cm-pro-pwa"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/cm-recovery" >"$RUNNER_TEMP/cm-recovery-server.log" 2>&1 &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          python3 .github/scripts/check-recovery-hotfix.py
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: site
+  publish:
+    needs: deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy HTTPS site
         id: deployment
         uses: actions/deploy-pages@v4
