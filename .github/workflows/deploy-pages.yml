@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install playwright==1.51.0
-          python3 -m playwright install chromium
+          google-chrome --version
           mkdir -p "$RUNNER_TEMP/cm-recovery"
           ln -s "$PWD/site" "$RUNNER_TEMP/cm-recovery/cm-pro-pwa"
           python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/cm-recovery" >"$RUNNER_TEMP/cm-recovery-server.log" 2>&1 &
