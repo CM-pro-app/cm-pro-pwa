@@ -32,8 +32,6 @@ jobs:
           assert not any(p.is_symlink() for p in root.rglob('*')), 'Symlinks forbidden'
           print(f'Verified {len(actual)} audited resources')
           PY
-      - name: Apply exact-release recovery repair in build output
-        run: python3 .github/scripts/apply-recovery-hotfix.py site
       - name: Verify the browser login and recovery route without real accounts
         shell: bash
         run: |
