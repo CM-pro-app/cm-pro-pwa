@@ -1,9 +1,16 @@
 // App resources only. Business data stays in IndexedDB, never HTTP caches.
-const VERSION = 'cm-pro-shell-e044c4563c75b1c109be';
+const VERSION = 'cm-pro-shell-b90ee153981fe555caaf';
 const ASSETS = ["./", "assets/AssetManifest.bin", "assets/AssetManifest.bin.json", "assets/FontManifest.json", "assets/NOTICES", "assets/assets/branding/am_plomberie/logo.png", "assets/assets/branding/cm_pro/app_icon.png", "assets/assets/branding/cm_pro/logo.png", "assets/assets/fonts/DejaVuSans-Bold.ttf", "assets/assets/fonts/DejaVuSans.ttf", "assets/assets/fonts/LICENSE-DejaVu.txt", "assets/assets/technical/catalogue.json", "assets/assets/technical-library/v445/catalogue.json", "assets/assets/technical-library/v449/catalogue.json", "assets/fonts/MaterialIcons-Regular.otf", "assets/fonts/fallback/Roboto-Regular.ttf", "assets/packages/cupertino_icons/assets/CupertinoIcons.ttf", "assets/shaders/ink_sparkle.frag", "assets/shaders/stretch_effect.frag", "canvaskit/canvaskit.js", "canvaskit/canvaskit.js.symbols", "canvaskit/canvaskit.wasm", "canvaskit/chromium/canvaskit.js", "canvaskit/chromium/canvaskit.js.symbols", "canvaskit/chromium/canvaskit.wasm", "canvaskit/skwasm.js", "canvaskit/skwasm.js.symbols", "canvaskit/skwasm.wasm", "canvaskit/skwasm_heavy.js", "canvaskit/skwasm_heavy.js.symbols", "canvaskit/skwasm_heavy.wasm", "canvaskit/webparagraph/canvaskit.js", "canvaskit/webparagraph/canvaskit.js.symbols", "canvaskit/webparagraph/canvaskit.wasm", "canvaskit/wimp.js", "canvaskit/wimp.js.symbols", "canvaskit/wimp.wasm", "cm_pro_update.js", "docs/zena-hx64-7217494.pdf", "favicon.png", "flutter.js", "flutter_bootstrap.js", "icons/Icon-192.png", "icons/Icon-512.png", "icons/Icon-maskable-192.png", "icons/Icon-maskable-512.png", "icons/apple-touch-icon.png", "index.html", "main.dart.js", "manifest.json", "sqflite_sw.js", "sqlite3.wasm", "version.json"];
+// prepare_pwa.py pins the boot files to the published version. If the CDN
+// still serves an older file, keep the previous active worker and retry later.
+const BOOT_INTEGRITY = {"./": "sha256-cMz9J0719WIo66Yumak/rmrsSRoH664oqYldxV+HKs0=", "index.html": "sha256-cMz9J0719WIo66Yumak/rmrsSRoH664oqYldxV+HKs0=", "flutter_bootstrap.js": "sha256-wDJMSydktvAQKn/FnRMpYecFF9hVe7/wr63KBHIMKXg=", "main.dart.js": "sha256-lX8Bpnke1ZgBzg1uECrGJwI9QhO3Z1kP16F9a2rMTNI=", "cm_pro_update.js": "sha256-3DqGJrq0dEVyVOg1ks5OC7EUhMaLlvWa4d3PpKWhE9w="};
+
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(VERSION);
-  await cache.addAll(ASSETS);
+  await cache.addAll(ASSETS.map(path => new Request(new URL(path, self.location.href), {
+    cache: 'no-cache',
+    ...(BOOT_INTEGRITY[path] ? {integrity: BOOT_INTEGRITY[path]} : {}),
+  })));
   self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
