@@ -56,6 +56,16 @@ with sync_playwright() as p:
                 ).stdout.decode()
                 if normalized(expected) in normalized(read):
                     break
+                if expected == 'Créer votre mot de passe':
+                    # The dark AppBar is missed by sparse full-page OCR.
+                    # Retain the same visible title assertion on its own line.
+                    title = subprocess.run(
+                        ['tesseract', 'stdin', 'stdout', '--psm', '7'],
+                        input=page.screenshot(clip={'x': 0, 'y': 0, 'width': 600, 'height': 56}),
+                        capture_output=True, check=True,
+                    ).stdout.decode()
+                    if normalized(expected) in normalized(title):
+                        break
                 page.wait_for_timeout(450)
             else:
                 raise RuntimeError('Wrong visible screen for fixture; expected: ' + expected
